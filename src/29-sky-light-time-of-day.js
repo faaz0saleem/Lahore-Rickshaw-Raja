@@ -2,8 +2,10 @@
 const sky = new Sky(); sky.scale.setScalar(1800); scene.add(sky);
 const U = sky.material.uniforms; U.mieCoefficient.value = .005; U.mieDirectionalG.value = .82;
 U.uFog = { value: new THREE.Color(0xd4936a) }; U.uFogAmt = { value: 1 };
-sky.material.fragmentShader = sky.material.fragmentShader.replace('uniform vec3 up;', 'uniform vec3 up;\nuniform vec3 uFog;\nuniform float uFogAmt;')
-  .replace('gl_FragColor = vec4( retColor, 1.0 );', 'float hz = smoothstep(-0.01, 0.16, direction.y);\n\tgl_FragColor = vec4( mix( uFog, retColor, mix(1.0, hz, uFogAmt) ), 1.0 );');
+U.uGlow = { value: new THREE.Color() }; U.uGlowDir = { value: new THREE.Vector3(0, 1, 0) }; U.uGlowK = { value: 0 }; // the same sun-side glow the fog has (see renderer)
+U.uSkyG = { value: 1 }; U.uSkyS = { value: 1 }; // gain and saturation: the Preetham sky comes out pale once it goes through the filmic curve
+sky.material.fragmentShader = sky.material.fragmentShader.replace('uniform vec3 up;', 'uniform vec3 up;\nuniform vec3 uFog;\nuniform float uFogAmt;\nuniform vec3 uGlow;\nuniform vec3 uGlowDir;\nuniform float uGlowK;\nuniform float uSkyG;\nuniform float uSkyS;')
+  .replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max(mix(vec3(dot(retColor, vec3(.2126, .7152, .0722))), retColor, uSkyS), 0.0) * uSkyG;\n\tfloat hz = smoothstep(-0.01, 0.16, direction.y);\n\tfloat sl = max(dot(direction, uGlowDir), 0.0);\n\tvec3 fC = mix(uFog, uGlow, (pow(sl, 5.0) * .55 + pow(sl, 40.0) * .35) * uGlowK);\n\tgl_FragColor = vec4( mix( fC, retColor, mix(1.0, hz, uFogAmt) ), 1.0 );');
 const envScene = new THREE.Scene(), sky2 = new Sky(); sky2.material = sky.material; sky2.scale.setScalar(300); envScene.add(sky2);
 const envGround = new THREE.Mesh(new THREE.CircleGeometry(400, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4a4038 })); envGround.position.y = -4; envScene.add(envGround);
 const pmrem = new THREE.PMREMGenerator(renderer); let envRT = null;
@@ -37,19 +39,20 @@ sky.userData.noAO = true;
 const stars = new THREE.Points(starsG, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.frustumCulled = false; scene.add(stars);
 const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex('rgba(255,255,255,1)', 'rgba(220,230,255,.25)'), color: 0xdfe8ff, transparent: true, opacity: 0, fog: false, depthWrite: false })); moon.scale.setScalar(100); scene.add(moon);
 const TIMES = {
-  fajr: { label: 'Fajr', ur: 'فجر', elev: 3, az: 98, lElev: 7, lAz: 98, sun: '#ffb08a', sunI: 2.2, hs: '#a8b4dc', hg: '#5a4a52', hi: .6, fog: '#c9aca6', fogD: .00115, exp: .64, night: .3, turb: 6, ray: 2.8, env: .75, bloom: .4, envG: '#4a3f44' },
-  dopehar: { label: 'Dopehar', ur: 'دوپہر', elev: 58, az: 200, lElev: 58, lAz: 200, sun: '#fff4e2', sunI: 3.7, hs: '#cfe0ff', hg: '#8a7458', hi: .7, fog: '#c6ced3', fogD: .0009, exp: .56, night: 0, turb: 8, ray: 1.4, env: .85, bloom: .16, envG: '#6b5d4e' },
-  maghrib: { label: 'Maghrib', ur: 'مغرب', elev: 5, az: 258, lElev: 8, lAz: 258, sun: '#ffa055', sunI: 3.0, hs: '#9a90c4', hg: '#6b4a3a', hi: .62, fog: '#cf9270', fogD: .00108, exp: .66, night: .4, turb: 9, ray: 3.1, env: .8, bloom: .45, envG: '#4a3830' },
-  raat: { label: 'Raat', ur: 'رات', elev: -16, az: 280, lElev: 38, lAz: 130, sun: '#8ea8ff', sunI: .34, hs: '#2a3870', hg: '#1a1410', hi: .5, fog: '#141c34', fogD: .00145, exp: .82, night: 1, turb: 2, ray: .5, env: .5, bloom: .55, envG: '#0d0c12' },
+  fajr: { label: 'Fajr', ur: 'فجر', elev: 3, az: 98, lElev: 7, lAz: 98, sun: '#ffb08a', sunI: 2.2, hs: '#a8b4dc', hg: '#5a4a52', hi: .6, fog: '#c9aca6', fogD: .00115, exp: .7, night: .3, turb: 6, ray: 2.8, env: .75, bloom: .4, envG: '#4a3f44' },
+  dopehar: { label: 'Dopehar', ur: 'دوپہر', elev: 44, az: 215, lElev: 44, lAz: 215, sun: '#ffe9cc', sunI: 4.1, hs: '#a9c5ff', hg: '#8a7458', hi: .55, fog: '#b6c3cf', fogD: .00105, exp: .58, night: 0, turb: 2.4, ray: 3.0, skyG: .45, skyS: 1.55, env: .72, bloom: .2, envG: '#6b5d4e' },
+  maghrib: { label: 'Maghrib', ur: 'مغرب', elev: 5, az: 258, lElev: 8, lAz: 258, sun: '#ffa055', sunI: 3.0, hs: '#9a90c4', hg: '#6b4a3a', hi: .62, fog: '#cf9270', fogD: .00108, exp: .7, night: .4, turb: 9, ray: 3.1, env: .8, bloom: .45, envG: '#4a3830' },
+  raat: { label: 'Raat', ur: 'رات', elev: -16, az: 280, lElev: 38, lAz: 130, sun: '#8ea8ff', sunI: .34, hs: '#34407a', hg: '#3a2a1c', hi: .68, fog: '#141c34', fogD: .00145, exp: .95, night: 1, turb: 2, ray: .5, env: .55, bloom: .55, envG: '#0d0c12' },
 };
 const TIME_ORDER = ['fajr', 'dopehar', 'maghrib', 'raat'];
-function envState(p) { return { elev: p.elev, az: p.az, lElev: p.lElev, lAz: p.lAz, sun: new THREE.Color(p.sun), sunI: p.sunI, hs: new THREE.Color(p.hs), hg: new THREE.Color(p.hg), hi: p.hi, fog: new THREE.Color(p.fog), fogD: p.fogD, exp: p.exp, night: p.night, turb: p.turb, ray: p.ray, env: p.env, bloom: p.bloom, envG: new THREE.Color(p.envG) }; }
+function envState(p) { return { skyG: p.skyG ?? 1, skyS: p.skyS ?? 1, elev: p.elev, az: p.az, lElev: p.lElev, lAz: p.lAz, sun: new THREE.Color(p.sun), sunI: p.sunI, hs: new THREE.Color(p.hs), hg: new THREE.Color(p.hg), hi: p.hi, fog: new THREE.Color(p.fog), fogD: p.fogD, exp: p.exp, night: p.night, turb: p.turb, ray: p.ray, env: p.env, bloom: p.bloom, envG: new THREE.Color(p.envG) }; }
 let curEnv = envState(TIMES[settings.time] || TIMES.maghrib), fromEnv = null, toEnv = null, envT = 1, envRegenAt = [];
 const sunDir = new THREE.Vector3(), lightDir = new THREE.Vector3();
 function dirFrom(elev, az, out) { return out.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), Math.PI - THREE.MathUtils.degToRad(az)); }
 function applyEnv(e) {
   dirFrom(e.elev, e.az, sunDir); dirFrom(e.lElev, e.lAz, lightDir);
-  U.sunPosition.value.copy(sunDir); U.turbidity.value = e.turb; U.rayleigh.value = e.ray;
+  U.sunPosition.value.copy(sunDir); U.turbidity.value = e.turb; U.rayleigh.value = e.ray; U.uSkyG.value = e.skyG; U.uSkyS.value = e.skyS;
+  { const sm = Math.max(e.sun.r, e.sun.g, e.sun.b, 1e-3) * e.sunI; U.uGlow.value.copy(e.sun).multiplyScalar(e.sunI / sm * (e.fog.r * .3 + e.fog.g * .55 + e.fog.b * .15) * 1.35); U.uGlowK.value = clamp(sm / 2.5, 0, 1); U.uGlowDir.value.copy(lightDir); }
   sun.color.copy(e.sun); sun.intensity = e.sunI; hemi.color.copy(e.hs); hemi.groundColor.copy(e.hg); hemi.intensity = e.hi;
   scene.fog.color.copy(e.fog); scene.fog.density = e.fogD * (HIGH() ? 1 : 1.2); U.uFog.value.copy(e.fog);
   const cu = cloudMat.uniforms; cu.uFog.value.copy(e.fog); cu.uSun.value.copy(dirFrom(e.elev, e.az, _v)); cu.uSunCol.value.copy(e.sun).multiplyScalar(e.night > .8 ? .25 : 1.6 + (1 - Math.min(1, e.elev / 30)) * .6); cu.uShade.value.copy(e.hs).multiplyScalar(.75); cu.uNight.value = e.night; cu.uCover.value = e.night > .8 ? .62 : .5; renderer.toneMappingExposure = e.exp; envGround.material.color.copy(e.envG);

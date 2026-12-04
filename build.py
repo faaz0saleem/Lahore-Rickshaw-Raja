@@ -7,8 +7,9 @@ from the jsDelivr CDN through the import map in src/01-importmap.html.
 
     python3 build.py            # writes index.html next to this file
 
-Built from the v11 sources, the output is byte-identical to the published v11 index.html
-(sha256 4ad6db01adc6392907fbea78c400e6cbea299a9b1dbd1e535749d7199dd7241f).
+Built from the v12 sources, the output is byte-identical to the published v12 index.html
+(sha256 f0ba9532aabc595c06d73f1974938bfa6147e358f1728fbddb4474e32c05d0c0). The v11 sources (commit c390818)
+build the published v11 page (sha256 4ad6db01adc6392907fbea78c400e6cbea299a9b1dbd1e535749d7199dd7241f).
 """
 import glob
 import hashlib

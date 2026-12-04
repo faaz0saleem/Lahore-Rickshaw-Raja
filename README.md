@@ -1,10 +1,16 @@
-# Lahore Rickshaw Raja (v11)
+# Lahore Rickshaw Raja (v12)
 
 A browser driving game set in a 3D Lahore built from real map data. You drive a rickshaw (or step out and walk) through the Walled City, Anarkali, Mall Road, Gulberg, Model Town, Cantt and DHA Phases 5 to 7. The roads, building outlines and building heights are real. So are the shop and restaurant names. There's traffic of about 200 vehicles, pedestrians, a day and night cycle with rain at night, and vehicle damage.
 
 It is one HTML page made with [three.js](https://threejs.org) r160. The page loads three.js from the jsDelivr CDN and streams the city from the JSON tiles in this repo. There is no install and no server code.
 
-This repo is v11, the version published on claude.ai on 4 December 2026. `python3 build.py` rebuilds `index.html` from `src/`, byte for byte identical to the published page (sha256 `4ad6db01…dd7241f`). Every other served file matches the published artifact too.
+This repo is v12, the version published on claude.ai on 4 December 2026. `python3 build.py` rebuilds `index.html` from `src/`, byte for byte identical to the published page (sha256 `f0ba9532…c05d0c0`). Every other served file matches the published artifact too. v11 is commit `c390818` in the history.
+
+## What's new in v12
+
+- **No two buildings look alike.** Every building carries its own number into the shader. From it, each building gets its own shade of paint, roof colour and parapet height, a shifted wall texture, its own weathering (damp and sun-bleached patches, rain streaks, grime under the sills, road dirt at the foot), and floors repainted at different times. Shops and gates are dealt out bay by bay from 16 fronts, each shop in its own colours. Doors, shutters, vents and meter boxes vary too.
+- **A GTA-style look at every quality level, Fast included.** The colour grade lives in the filmic tone curve: richer colour, cool shade, warm light and a gentle S-curve. Haze thins with height and glows warm towards the sun, in the sky too. The midday sky is a deeper blue under an afternoon sun, and at night the street lamps wash the lower walls in sodium orange.
+- **Wazir Khan's kashi tiles** are four different panels (flower vase, star lattice, arabesques, cypress), chipped and faded. The Walled City has lime-washed and painted houses among the bare brick.
 
 ## Run it locally
 

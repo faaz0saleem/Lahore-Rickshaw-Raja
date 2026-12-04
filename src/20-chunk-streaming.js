@@ -7,7 +7,7 @@ function* chunkJob(c) {
   const wb = new WB(4096), segs = [], extra = { marble: new Batch(), gold: new Batch(), ac: [] }; let kk = 0;
   const T0 = tileOfChunk(c), ready = !!T0 && T0.st === 2, T = ready ? T0 : EMPTY_TILE();
   for (const id of inChunk(T.B.bin, c)) { B = T.B; buildBuilding(id, wb, extra, segs); if (++kk % 40 === 0) yield; }
-  yield;
+  wb.seed = 0; yield;
   const vcB = new Batch(), dress = { wall: vcB, glow: new Batch(), poles: vcB, wires: [], lawn: new IB(), drive: new IB(), trees: [], wb };
   if (ready) yield* chunkDressingJob(c, segs, dress);
   const [ccx, ccz] = chunkCenter(c);

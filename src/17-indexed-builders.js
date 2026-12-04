@@ -1,10 +1,10 @@
 /* ================= indexed builders ================= */
 class WB { // compact world batch: position f32, normal i8, wuv f32, tint u8x4 (rgb + layer)
-  constructor(cap = 2048) { this.n = 0; this.ni = 0; this.alloc(cap, cap * 2); }
+  constructor(cap = 2048) { this.n = 0; this.ni = 0; this.seed = 0; this.alloc(cap, cap * 2); } // seed: which building these vertices belong to (0 = none)
   alloc(cv, ci) {
-    const P = new Float32Array(cv * 3), N = new Int8Array(cv * 3), U = new Float32Array(cv * 2), T = new Uint8Array(cv * 4), D = new Uint8Array(cv * 4), I = new Uint32Array(ci);
-    if (this.P) { P.set(this.P.subarray(0, this.n * 3)); N.set(this.N.subarray(0, this.n * 3)); U.set(this.U.subarray(0, this.n * 2)); T.set(this.T.subarray(0, this.n * 4)); D.set(this.D.subarray(0, this.n * 4)); I.set(this.I.subarray(0, this.ni)); }
-    this.P = P; this.N = N; this.U = U; this.T = T; this.D = D; this.I = I; this.cv = cv; this.ci = ci;
+    const P = new Float32Array(cv * 3), N = new Int8Array(cv * 3), U = new Float32Array(cv * 2), T = new Uint8Array(cv * 4), D = new Uint8Array(cv * 4), Sd = new Uint16Array(cv), I = new Uint32Array(ci);
+    if (this.P) { P.set(this.P.subarray(0, this.n * 3)); N.set(this.N.subarray(0, this.n * 3)); U.set(this.U.subarray(0, this.n * 2)); T.set(this.T.subarray(0, this.n * 4)); D.set(this.D.subarray(0, this.n * 4)); Sd.set(this.Sd.subarray(0, this.n)); I.set(this.I.subarray(0, this.ni)); }
+    this.P = P; this.N = N; this.U = U; this.T = T; this.D = D; this.Sd = Sd; this.I = I; this.cv = cv; this.ci = ci;
   }
   ensure(nv, ni) { if (this.n + nv > this.cv || this.ni + ni > this.ci) this.alloc(Math.max(this.cv * 2, this.n + nv + 64), Math.max(this.ci * 2, this.ni + ni + 128)); }
   v(x, y, z, nx, ny, nz, u, w, t, d) {
@@ -12,7 +12,7 @@ class WB { // compact world batch: position f32, normal i8, wuv f32, tint u8x4 (
     N[i * 3] = nx * 127; N[i * 3 + 1] = ny * 127; N[i * 3 + 2] = nz * 127; this.U[i * 2] = u; this.U[i * 2 + 1] = w;
     this.T[i * 4] = t[0]; this.T[i * 4 + 1] = t[1]; this.T[i * 4 + 2] = t[2]; this.T[i * 4 + 3] = t[3];
     if (d) { this.D[i * 4] = d[0]; this.D[i * 4 + 1] = d[1]; this.D[i * 4 + 2] = d[2]; this.D[i * 4 + 3] = d[3]; } else { this.D[i * 4] = this.D[i * 4 + 1] = this.D[i * 4 + 2] = this.D[i * 4 + 3] = 0; }
-    return i;
+    this.Sd[i] = this.seed; return i;
   }
   quadIdx(a, b, c, d) { const I = this.I; let k = this.ni; I[k++] = a; I[k++] = b; I[k++] = c; I[k++] = a; I[k++] = c; I[k++] = d; this.ni = k; }
   // vertical wall quad, outward normal (dz,-dx)
@@ -42,6 +42,7 @@ class WB { // compact world batch: position f32, normal i8, wuv f32, tint u8x4 (
     g.setAttribute('wuv', new THREE.BufferAttribute(this.U.slice(0, this.n * 2), 2));
     g.setAttribute('tint', new THREE.BufferAttribute(this.T.slice(0, this.n * 4), 4, true));
     g.setAttribute('design', new THREE.BufferAttribute(this.D.slice(0, this.n * 4), 4, false));
+    g.setAttribute('bseed', new THREE.BufferAttribute(this.Sd.slice(0, this.n), 1, false));
     g.setIndex(new THREE.BufferAttribute(this.I.slice(0, this.ni), 1)); g.computeBoundingSphere(); return g;
   }
 }

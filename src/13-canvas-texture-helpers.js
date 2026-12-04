@@ -196,17 +196,33 @@ function drawStrips(kind, c, e, r) {
       const wallC = pick(['#d8cfc0', '#cfc3ae', '#e2d8c6', '#bfae96', '#d6c8b4']);
       c.fillStyle = wallC; c.fillRect(k * 128, y0, 128, 128);
       if (s < 2) {
-        const gc = pick(['#1f4d3a', '#2a2a2a', '#5a1e22', '#1e3a5a', '#4a4a4a', '#6b4a2a']);
-        c.fillStyle = gc; c.fillRect(x + 8, y0 + 40, 74, 88); c.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < 6; i++) c.fillRect(x + 12 + i * 12, y0 + 44, 3, 80); c.fillRect(x + 8, y0 + 82, 74, 3);
-        c.fillStyle = '#efe7d8'; c.fillRect(x + 4, y0 + 34, 82, 6); e.fillStyle = '#ffd9a0'; e.beginPath(); e.arc(x + 45, y0 + 30, 5, 0, 7); e.fill();
-        c.fillStyle = '#3f6b2a'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + 94 + i * 6, y0 + 50 - i * 4, 9, 0, 7); c.fill(); }
-        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + 90, y0 + 20, 26, 8);
-      } else if (s === 2) {
-        c.fillStyle = pick(['#6f7a84', '#7b6a58', '#5c6f62']); c.fillRect(x + 6, y0 + 40, 104, 88); c.fillStyle = 'rgba(0,0,0,.2)'; for (let yy = y0 + 42; yy < y0 + 128; yy += 5) c.fillRect(x + 6, yy, 104, 1.5);
-        e.fillStyle = 'rgba(255,230,180,.5)'; e.fillRect(x + 6, y0 + 36, 104, 4);
-      } else {
-        c.fillStyle = '#4a3a2a'; c.fillRect(x + 40, y0 + 52, 30, 76); c.fillStyle = '#efe7d8'; c.fillRect(x + 36, y0 + 48, 38, 4);
-        c.fillStyle = '#9aa0a6'; c.fillRect(x + 86, y0 + 70, 16, 22); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 8, y0 + 30, 18, 10);
+        const gc = pick(['#1f4d3a', '#2a2a2a', '#5a1e22', '#1e3a5a', '#4a4a4a', '#6b4a2a']), gw = Math.round(rr(56, 86)), gx = chance(.5) ? x + 8 : x + w - 8 - gw, bush = chance(.3);
+        c.fillStyle = gc; c.fillRect(gx, y0 + 40, gw, 88); c.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < Math.floor(gw / 12); i++) c.fillRect(gx + 4 + i * 12, y0 + 44, 3, 80); c.fillRect(gx, y0 + 82, gw, 3);
+        c.fillStyle = '#efe7d8'; c.fillRect(gx - 4, y0 + 34, gw + 8, 6); e.fillStyle = '#ffd9a0'; e.beginPath(); e.arc(gx + gw / 2, y0 + 30, 5, 0, 7); e.fill();
+        const ox = gx < x + 40 ? gx + gw + 8 : x + 4, ow = Math.max(0, (gx < x + 40 ? x + w : gx - 8) - ox);
+        if (bush && ow > 16) { c.fillStyle = '#1d2226'; c.fillRect(ox + 2, y0 + 48, Math.min(ow - 4, 24), 20); c.fillStyle = '#b9b2a6'; for (let i = 0; i < 5; i++) c.fillRect(ox + 4 + i * Math.min(ow - 8, 20) / 4, y0 + 48, 1.5, 20); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(ox + 2, y0 + 68, Math.min(ow - 4, 24), 6); } // a small barred window
+        else if (ow > 16 && chance(.5)) { c.fillStyle = pick(['#e8e1d2', '#2b4a6b', '#7a2a24']); c.fillRect(ox + 3, y0 + 56, Math.min(ow - 6, 18), 9); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(ox + 3, y0 + 64, Math.min(ow - 6, 18), 1.5); } // a name plate
+      } else if (s === 2) { // roller shutters: one wide or two narrow, some half up
+        const two = chance(.4), sw = two ? 50 : Math.round(rr(84, 106)), sx0 = two ? x + 6 : x + 6 + Math.round(rr(0, 104 - sw));
+        for (let q = 0; q < (two ? 2 : 1); q++) {
+          const qx = sx0 + q * 54, up = chance(.25) ? rr(20, 50) : 0;
+          if (up) { c.fillStyle = '#2a241e'; c.fillRect(qx, y0 + 40, sw, 88); }
+          c.fillStyle = pick(['#6f7a84', '#7b6a58', '#5c6f62', '#8a8f94', '#4f6f8a', '#7a4a3a', '#5e6b4e']); c.fillRect(qx, y0 + 40, sw, 88 - up);
+          c.fillStyle = 'rgba(0,0,0,.2)'; for (let yy = y0 + 42; yy < y0 + 128 - up; yy += 5) c.fillRect(qx, yy, sw, 1.5);
+          c.fillStyle = '#2b2b2b'; c.fillRect(qx + sw / 2 - 5, y0 + 122 - up, 10, 4);
+          e.fillStyle = 'rgba(255,230,180,.5)'; e.fillRect(qx, y0 + 36, sw, 4);
+        }
+      } else { // house doors: colour, width and place vary, with a window, a vent, a meter box or a pipe beside them
+        const dw = Math.round(rr(26, 40)), dx = x + Math.round(rr(4, 116 - dw - 4)), dh = Math.round(rr(68, 80));
+        c.fillStyle = pick(['#4a3a2a', '#2f4f6b', '#5a2a22', '#3e5a3a', '#6b5a3a', '#2a2a2c', '#7a6a58']); c.fillRect(dx, y0 + 128 - dh, dw, dh);
+        c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(dx + 3, y0 + 128 - dh + 4, dw / 2 - 4, dh - 8); c.fillRect(dx + dw / 2 + 1, y0 + 128 - dh + 4, dw / 2 - 4, dh - 8);
+        c.fillStyle = '#efe7d8'; c.fillRect(dx - 4, y0 + 124 - dh, dw + 8, 4);
+        const ox = dx < x + 58 ? dx + dw + 10 : x + 8, ow = dx < x + 58 ? x + 116 - ox : dx - 10 - ox, kind = rnd();
+        if (ow > 22 && kind < .35) { const ww = Math.min(ow - 4, 30); c.fillStyle = '#1e2328'; c.fillRect(ox, y0 + 62, ww, 26); c.fillStyle = '#9aa0a6'; for (let i = 1; i < 4; i++) c.fillRect(ox + i * ww / 4, y0 + 62, 1.5, 26); c.fillStyle = '#e6dccb'; c.fillRect(ox - 2, y0 + 88, ww + 4, 3); }
+        else if (ow > 16 && kind < .6) { c.fillStyle = '#9aa0a6'; c.fillRect(ox + 2, y0 + 70, 14, 20); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(ox + 4, y0 + 74, 10, 3); }
+        else if (ow > 14 && kind < .8) { c.fillStyle = 'rgba(30,30,30,.55)'; c.fillRect(ox + 4, y0 + 30, 8, 12); for (let i = 0; i < 3; i++) c.fillRect(ox + 4, y0 + 33 + i * 3, 8, 1); }
+        else if (ow > 10) { c.fillStyle = '#7b7f82'; c.fillRect(ox + Math.min(ow - 6, 10), y0, 4, 128); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(ox + Math.min(ow - 6, 10) + 3, y0, 1, 128); }
+        c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 8, y0 + 30, 18, 10);
       }
       c.fillStyle = 'rgba(60,45,30,.18)'; c.fillRect(k * 128, y0 + 110, 128, 18);
     }
@@ -390,19 +406,57 @@ function arcadeTex(kind) {
   c.setTransform(1, 0, 0, 1, 0, 0); grain(c, S, S, kind === 'marble' ? 8 : 16);
   return tex(cc);
 }
-function kashiTex() {
-  const S = 512, [cc, c] = cnv(S, S);
-  c.fillStyle = '#b5683f'; c.fillRect(0, 0, S, S);
-  for (let y = 0; y < S; y += 6) for (let x = (y / 6) % 2 ? -6 : 0; x < S; x += 12) { c.fillStyle = `hsl(${18 + rr(-4, 4)},${44 + rr(-6, 6)}%,${44 + rr(-5, 5)}%)`; c.fillRect(x + .7, y + .7, 10.6, 4.6); }
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
-    const x = col * 256, y = row * 256;
-    c.fillStyle = '#f2ead8'; c.fillRect(x + 22, y + 22, 212, 212);
-    c.fillStyle = '#1f6f8b'; c.fillRect(x + 30, y + 30, 196, 196);
-    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; c.fillStyle = k % 2 ? '#f2c14e' : '#ffffff'; c.beginPath(); c.ellipse(x + 128 + Math.cos(a) * 52, y + 128 + Math.sin(a) * 52, 18, 7, a, 0, 7); c.fill(); }
-    c.fillStyle = '#2aa5a0'; c.beginPath(); c.arc(x + 128, y + 128, 34, 0, 7); c.fill(); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(x + 128, y + 128, 14, 0, 7); c.fill();
-    for (let k = 0; k < 4; k++) { c.fillStyle = ['#c0392b', '#2aa5a0', '#f2c14e', '#ffffff'][k]; c.beginPath(); c.arc(x + 48 + (k % 2) * 160, y + 48 + (k >> 1) * 160, 12, 0, 7); c.fill(); }
+function kashiTex() { // Mughal kashi-kari: four different framed tile panels (flower vase, star lattice, arabesques, cypress) on old brick, chipped and weathered
+  const S = 1024, [cc, c] = cnv(S, S), COB = '#1f4a72', TUR = '#2b8790', OCH = '#c99a3c', CRM = '#ece1c8', GRN = '#45703a', RUS = '#9c4e2c', NAV = '#183a5a';
+  c.fillStyle = '#9e5a3a'; c.fillRect(0, 0, S, S);
+  if (!photoFill(c, 'brick_old', 0, 0, S, S, 320)) for (let y = 0; y < S; y += 8) for (let x = (y / 8) % 2 ? -8 : 0; x < S; x += 16) { c.fillStyle = `hsl(${18 + rr(-4, 4)},${42 + rr(-6, 6)}%,${40 + rr(-5, 5)}%)`; c.fillRect(x + 1, y + 1, 14, 6); }
+  const leaf = (x, y, a, l, w, col) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(l * .5, -w, l, 0); c.quadraticCurveTo(l * .5, w, 0, 0); c.fill(); c.restore(); };
+  const flower = (x, y, r, petal, core) => { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; c.fillStyle = petal; c.beginPath(); c.ellipse(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .42, r * .2, a, 0, 7); c.fill(); } c.fillStyle = core; c.beginPath(); c.arc(x, y, r * .28, 0, 7); c.fill(); };
+  const stem = (x0, y0, x1, y1, bend) => { c.strokeStyle = GRN; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2 + bend, (y0 + y1) / 2, x1, y1); c.stroke(); };
+  const P = [
+    w => { // flower vase (guldasta)
+      c.fillStyle = OCH; c.beginPath(); c.moveTo(w / 2 - 50, w - 40); c.quadraticCurveTo(w / 2 - 80, w - 120, w / 2 - 26, w - 150); c.lineTo(w / 2 - 20, w - 176); c.lineTo(w / 2 + 20, w - 176); c.lineTo(w / 2 + 26, w - 150); c.quadraticCurveTo(w / 2 + 80, w - 120, w / 2 + 50, w - 40); c.closePath(); c.fill();
+      c.strokeStyle = CRM; c.lineWidth = 3; c.stroke(); c.fillStyle = RUS; c.fillRect(w / 2 - 40, w - 110, 80, 8);
+      const tips = [[w / 2, 70], [w / 2 - 110, 120], [w / 2 + 110, 120], [w / 2 - 150, 220], [w / 2 + 150, 220], [w / 2 - 60, 160], [w / 2 + 60, 160]];
+      for (const [tx, ty] of tips) { stem(w / 2, w - 176, tx, ty, (tx - w / 2) * .3); leaf(lerp(w / 2, tx, .55), lerp(w - 176, ty, .55), -1.2 + (tx > w / 2 ? .6 : -.6), 30, 9, GRN); }
+      tips.forEach(([tx, ty], i) => flower(tx, ty, 26 + (i % 3) * 6, i % 2 ? CRM : OCH, i % 2 ? RUS : TUR));
+    },
+    w => { // eight-point star lattice
+      const g = 108;
+      for (let y = 0; y <= w + g; y += g) for (let x = 0; x <= w + g; x += g) {
+        c.fillStyle = CRM; c.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? 22 : 46; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill();
+        c.fillStyle = TUR; c.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? 15 : 34; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill();
+        flower(x, y, 20, CRM, OCH);
+        c.fillStyle = OCH; c.save(); c.translate(x + g / 2, y + g / 2); c.rotate(Math.PI / 4); c.fillRect(-13, -13, 26, 26); c.restore();
+      }
+    },
+    w => { // arabesque scrolls around a cartouche
+      c.strokeStyle = CRM; c.lineWidth = 5;
+      for (let k = 0; k < 6; k++) { const cx = (k % 3 + .5) * w / 3, cy = (Math.floor(k / 3) + .5) * w / 2; c.beginPath(); for (let t = 0; t < 14; t += .2) { const r = 6 + t * 4.6; c.lineTo(cx + Math.cos(t + k) * r, cy + Math.sin(t + k) * r * .8); } c.stroke();
+        for (let t = 2; t < 14; t += 2.4) { const r = 6 + t * 4.6; leaf(cx + Math.cos(t + k) * r, cy + Math.sin(t + k) * r * .8, t + k + 1.6, 24, 8, k % 2 ? TUR : OCH); } }
+      c.fillStyle = CRM; c.beginPath(); c.ellipse(w / 2, w / 2, w * .3, 40, 0, 0, 7); c.fill(); c.fillStyle = NAV; c.beginPath(); c.ellipse(w / 2, w / 2, w * .28, 32, 0, 0, 7); c.fill();
+      c.strokeStyle = CRM; c.lineWidth = 3; c.beginPath(); for (let x = -w * .24; x < w * .24; x += 9) { c.moveTo(w / 2 + x, w / 2 + 10); c.lineTo(w / 2 + x + 4, w / 2 - 14 + (x * 7 % 9)); } c.stroke();
+    },
+    w => { // cypress flanked by flowering branches
+      c.fillStyle = GRN; c.beginPath(); c.moveTo(w / 2, 40); c.quadraticCurveTo(w / 2 + 70, w * .5, w / 2 + 34, w - 50); c.lineTo(w / 2 - 34, w - 50); c.quadraticCurveTo(w / 2 - 70, w * .5, w / 2, 40); c.fill();
+      c.strokeStyle = '#2f5a2a'; c.lineWidth = 2; for (let y = 90; y < w - 60; y += 22) { c.beginPath(); c.moveTo(w / 2 - 20, y); c.quadraticCurveTo(w / 2, y + 10, w / 2 + 20, y); c.stroke(); }
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const by = 110 + k * 80, bx = w / 2 + sx * 120; stem(w / 2 + sx * 40, by + 40, bx, by, sx * 20); flower(bx, by, 24, k % 2 ? OCH : CRM, RUS); leaf(bx - sx * 40, by + 22, sx > 0 ? -.4 : 3.5, 28, 9, GRN); }
+      c.fillStyle = RUS; c.fillRect(w / 2 - 40, w - 50, 80, 14);
+    },
+  ];
+  for (let q = 0; q < 4; q++) {
+    const x = (q % 2) * 512, y = (q >> 1) * 512, pd = 38, w = 512 - 2 * pd;
+    c.save(); c.translate(x + pd, y + pd);
+    c.fillStyle = CRM; c.fillRect(-10, -10, w + 20, w + 20); c.fillStyle = OCH; c.fillRect(-4, -4, w + 8, w + 8);
+    c.fillStyle = [COB, NAV, '#235a6a', COB][q]; c.fillRect(2, 2, w - 4, w - 4);
+    c.beginPath(); c.rect(2, 2, w - 4, w - 4); c.clip(); P[q](w);
+    c.strokeStyle = 'rgba(10,20,30,.18)'; c.lineWidth = 1.2; c.beginPath(); for (let t = 26; t < w; t += 27) { c.moveTo(t, 0); c.lineTo(t, w); c.moveTo(0, t); c.lineTo(w, t); } c.stroke(); // mosaic joints
+    c.restore();
   }
-  grain(c, S, S, 10); return tex(cc);
+  for (let i = 0; i < 260; i++) { const x = rr(0, S), y = rr(0, S), sz = rr(4, 16); c.fillStyle = chance(.55) ? `rgba(226,214,190,${rr(.25, .6)})` : `rgba(120,70,45,${rr(.5, .9)})`; c.fillRect(x, y, sz, sz * rr(.6, 1.2)); } // chipped and faded tiles
+  for (let i = 0; i < 60; i++) { const x = rr(0, S), y = rr(0, S * .7), g = c.createLinearGradient(0, y, 0, y + rr(80, 300)); g.addColorStop(0, `rgba(50,40,30,${rr(.08, .2)})`); g.addColorStop(1, 'rgba(50,40,30,0)'); c.fillStyle = g; c.fillRect(x, y, rr(3, 12), 300); }
+  c.fillStyle = 'rgba(235,225,205,.1)'; c.fillRect(0, 0, S, S); // sun-faded glaze
+  grain(c, S, S, 12); return tex(cc);
 }
 function truckArtTex() {
   const [cc, c] = cnv(512, 256);
