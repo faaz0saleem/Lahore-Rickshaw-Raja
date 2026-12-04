@@ -7,10 +7,7 @@ const GradeShader = {
   void main(){ vec4 c=texture2D(tDiffuse,vUv); vec2 dd=vUv-.5, ca=dd*uTexel*7.*dot(dd,dd); c.r=texture2D(tDiffuse,vUv+ca).r; c.b=texture2D(tDiffuse,vUv-ca).b;
     vec3 n=texture2D(tDiffuse,vUv+vec2(uTexel.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(uTexel.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,uTexel.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,uTexel.y)).rgb;
     c.rgb=max(c.rgb+(c.rgb*4.0-n)*uSharp*0.25,0.0);
-    float l=dot(c.rgb,vec3(.2126,.7152,.0722)); c.rgb=max(mix(vec3(l),c.rgb,uSat),0.0);
-    float tl=l/(l+0.6); c.rgb*=mix(vec3(.93,.99,1.07),vec3(1.06,1.0,.92),smoothstep(.15,.75,tl));
-    c.rgb=pow(max(c.rgb,0.0),vec3(1.06))*1.05;
-    vec2 d=vUv-.5; c.rgb*=1.0-uVig*dot(d,d)*2.4;
+    vec2 d=vUv-.5; c.rgb*=1.0-uVig*dot(d,d)*2.4; // (the colour grade itself lives in the tone curve, so Fast mode has it too)
     float g=fract(sin(dot(vUv*vec2(1733.,977.)+fract(uTime*7.13)*91.,vec2(12.9898,78.233)))*43758.5453); c.rgb+=(g-.5)*.018*(1.-dot(c.rgb,vec3(.33))*.5); gl_FragColor=c; }`
 };
 let gradePass = null, gtaoPass = null, bokehPass = null;

@@ -26,6 +26,16 @@ const DPAL = {
 const BRICKPAL = ['#ffffff', '#f3ddd2', '#e9cdbf', '#f6e7de', '#e2c6b6'], GLASS = ['#d6eef6', '#eadcc6', '#c4ccd4', '#f0f2f4', '#cfe8de', '#e3e3ea', '#bfd6e6'];
 const AWN = ['#2f7d4f', '#2c5d9c', '#8a2f3a', '#d9822b', '#e3b23c', '#4e6b2f', '#7a3e8e', '#c43c2c', '#1f6f78'];
 const _poly = [], _v2 = [];
+// every building its own shade: a continuous nudge to the hue, saturation and lightness of its palette colour, so two
+// buildings painted from the same palette entry still never match (tints are linear 0-255, alpha is the texture layer)
+const _jc = new THREE.Color(), _jh = {};
+function jitterTint(t, hid, k, amt = 1) {
+  _jc.setRGB(t[0] / 255, t[1] / 255, t[2] / 255).getHSL(_jh);
+  _jc.setHSL(_jh.h + (hash(hid, k) - .5) * .09 * amt, clamp(_jh.s + (hash(hid, k + 1) - .5) * .24 * amt, 0, 1), clamp(_jh.l + (hash(hid, k + 2) - .5) * .17 * amt, 0, 1));
+  return [Math.round(_jc.r * 255), Math.round(_jc.g * 255), Math.round(_jc.b * 255), t[3]];
+}
+const WALLED_PAINT = ['#f1e6d4', '#dfe9e6', '#ead5cd', '#d9e4cf', '#efe3bd', '#e1dcee', '#f6efe4', '#d4e1ea', '#ecd8bd', '#e6efe9'];
+const ROOFPAL = ['#e6dccd', '#d4cbbd', '#bfb6a8', '#dcc6ab', '#c9b49c', '#ece8e0', '#b9b3aa', '#d8d2c4'];
 function polyArea(P) { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return a / 2; }
 function buildBuilding(id, wb, extra, segs) {
   const n = B.n[id], o = B.o[id], sty = B.s[id], S = ST[sty] || ST[2], hid = id + (B.seed || 0);
@@ -40,16 +50,18 @@ function buildBuilding(id, wb, extra, segs) {
   else if (hm > 0) H = Math.max(4.2, hm);
   else H = S.band ? (floors <= 1 && area < 45 ? 3.6 : band + floors * 3.2) : Math.max(4.2, floors * 3.2 + (sty === 6 || sty === 7 ? 1.2 : 0));
   const h1 = hash(hid, 1), h2 = hash(hid, 2), h3 = hash(hid, 3);
+  wb.seed = 1 + Math.floor(hash(hid, 990) * 65534); // the shader's per-building identity (texture offset, weathering, shop fronts)
   const dk = districtKind(cx, cz), spanish = sty === 12 && hash(hid, 590) < .26; let pal = S.pal, layer = S.layer;
   if (sty <= 3 || sty === 12) { const dp = DPAL[sty <= 1 ? (dk === 'walled' ? 'walled' : 'old') : sty === 12 ? 'posh' : dk]; pal = dp.cols; if (sty !== 12 && hash(hid, 77) < dp.brick) { layer = LAYER.redbrick; pal = BRICKPAL; } }
+  if (sty === 0 && layer === LAYER.old && dk === 'walled' && hash(hid, 79) < .4) { layer = hash(hid, 81) < .5 ? LAYER.haveli : LAYER.plaster; pal = WALLED_PAINT; } // lime-washed and painted houses among the bare brick
   const modern = sty === 12 || (dk === 'posh' && (sty === 2 || sty === 3) && H < 14); // DHA/Gulberg houses and small plazas
   if (modern && layer !== LAYER.redbrick) layer = LAYER.villa;
   if (spanish) pal = ['#f3e7cf', '#efdcbc', '#f6ead6', '#e9d5b5', '#f4e1c6', '#fbf3e4'];
   else if (sty === 5) pal = GLASS;
-  const tint = tintOf(pal[Math.floor(h1 * pal.length)], layer);
-  const roofT = tintOf(S.roof, LAYER.roof);
+  const tint = jitterTint(tintOf(pal[Math.floor(h1 * pal.length)], layer), hid, 980, layer === LAYER.redbrick ? .7 : 1);
+  const roofT = jitterTint(tintOf(sty <= 3 || sty === 12 ? ROOFPAL[Math.floor(hash(hid, 986) * ROOFPAL.length)] : S.roof, LAYER.roof), hid, 983, 1.4);
   const ub = Math.floor(h2 * 4) * .25, vb = Math.floor(h3 * 4) * .25;
-  const par = S.par && H < 34 && HIGH() ? .9 : 0;
+  const par = S.par && H < 34 && HIGH() ? .55 + hash(hid, 991) * .8 : 0; // every roofline its own parapet height
   const shopsMajor = sty <= 1 || sty === 5 || (sty === 4 && h1 < .5) || sty === 2 || sty === 3;
   // every building gets its own facade design: bay width, floor height, window shape/size, frames, shutters, grilles, ledges
   const PROC = sty <= 4 && sty !== 5 || sty === 9 || sty === 12, SHUF = sty === 5;
@@ -89,7 +101,7 @@ function buildBuilding(id, wb, extra, segs) {
         const shop = sty <= 1 || (fr === 2 && shopsMajor) || (fr === 1 && (sty === 2 || sty === 3) && hash(hid, 9 + k) < .45);
         if (shop) { lay = LAYER.shops; strip = Math.floor(hash(hid, 20 + k) * 4); } else strip = Math.floor(hash(hid, 30 + k) * 3);
       }
-      const t = [255, 255, 255, lay];
+      const t = jitterTint([255, 255, 255, lay], hid, 970 + k * 3, .7);
       wb.wall(x0, z0, x1, z1, 0, band, u0, u1, 1 - (strip + 1) / 4, 1 - strip / 4, t);
       if (lay === LAYER.shops && len > 2.6 && hash(hid, 400 + k) < (dk === 'posh' ? .25 : .62)) { // canvas awnings over the shops
         const nx = dz / len, nz = -dx / len, ry = Math.atan2(nx, nz), nb = Math.max(1, Math.round(len / 3.2)), bw = len / nb, dep = 1.1 + hash(hid, 410 + k) * .7;
@@ -128,7 +140,7 @@ function buildBuilding(id, wb, extra, segs) {
     else { wb.I[wb.ni++] = base + a; wb.I[wb.ni++] = base + c2; wb.I[wb.ni++] = base + b2; }
   }
   if (par) { // inner face of parapet
-    const pt = T_FLAT(sty <= 1 ? '#a77a5c' : '#cfc7ba');
+    const pt = jitterTint(T_FLAT(sty <= 1 ? '#a77a5c' : '#cfc7ba'), hid, 993, 1.2);
     for (let k = 0; k < n; k++) {
       const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % n], len = Math.hypot(x1 - x0, z1 - z0); if (len < .4) continue;
       const nx = (z1 - z0) / len, nz = -(x1 - x0) / len;
@@ -142,7 +154,7 @@ function buildBuilding(id, wb, extra, segs) {
     for (let t2 = 0; t2 < nt; t2++) {
       const ox = (hash(hid, 200 + t2) - .5) * Math.sqrt(area) * .45, oz = (hash(hid, 210 + t2) - .5) * Math.sqrt(area) * .45;
       if (!pointInPoly(cx + ox, cz + oz, P)) continue;
-      wb.prism(cx + ox, flatTop, cz + oz, .62, 1.15, 7, T_FLAT(hash(hid, 220 + t2) < .7 ? '#1b1c1e' : '#e8e2d0'));
+      wb.prism(cx + ox, flatTop, cz + oz, .5 + hash(hid, 225 + t2) * .25, .95 + hash(hid, 227 + t2) * .45, 7, T_FLAT(['#1b1c1e', '#1b1c1e', '#1b1c1e', '#232a2e', '#e8e2d0', '#2f5f8f', '#8a8d8f'][Math.floor(hash(hid, 220 + t2) * 7)]));
     }
     if (area > 70 && h3 < .38 && pointInPoly(cx, cz, P)) wb.boxY(cx, flatTop, cz, 3, 2.5, 3, Math.atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]), tint);
   }
