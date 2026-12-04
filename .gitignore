@@ -1,0 +1,26 @@
+# raw map downloads and intermediates (regenerate with tools/data, see README)
+raw/
+*.parquet
+*.npz
+*.tif
+
+# model pipeline
+tools/models/node_modules/
+*.part
+
+# secrets: never commit tokens or keys
+.env
+.env.*
+*.pem
+*.key
+**/me.json
+
+# Python / Node / OS clutter
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

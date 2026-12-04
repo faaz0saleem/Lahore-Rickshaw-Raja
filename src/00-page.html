@@ -1,0 +1,278 @@
+<title>Lahore Rickshaw Raja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Hind:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: full-bleed WebGL city; HUD plates pinned to the corners like painted rickshaw panels. One dusk look, deliberately single-theme. */
+:root{
+  --ink:#130e22; --panel:rgba(19,14,34,.76); --panel-line:rgba(251,241,220,.14);
+  --marigold:#f4a91c; --rose:#e2366f; --leaf:#22a06b; --sky:#3b82d6; --cream:#fbf1dc; --muted:#c3b8d4;
+  --f-display:"Yatra One","Hind",system-ui,sans-serif;
+  --f-body:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-urdu:"Noto Nastaliq Urdu","Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--f-body);font-size:15px;line-height:1.45;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;background:var(--ink)}
+#gl{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.bunting{height:9px;border-radius:11px 11px 0 0;background-repeat:repeat-x;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='9'%3E%3Cpath d='M0 0h12L6 9z' fill='%23e2366f'/%3E%3Cpath d='M12 0h12l-6 9z' fill='%23f4a91c'/%3E%3Cpath d='M24 0h12l-6 9z' fill='%2322a06b'/%3E%3Cpath d='M36 0h12l-6 9z' fill='%233b82d6'/%3E%3Cpath d='M48 0h12l-6 9z' fill='%23fbf1dc'/%3E%3C/svg%3E")}
+.label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--marigold);outline-offset:2px}
+
+#hud .wallet{position:fixed;top:calc(var(--safe-t) + 14px);left:calc(var(--safe-l) + 16px);padding:0 0 10px;min-width:168px;overflow:hidden}
+.wallet .in{padding:8px 14px 0}
+.money{font-family:var(--f-display);font-size:30px;line-height:1.15;color:var(--marigold);font-variant-numeric:tabular-nums}
+.wallet .sub{font-size:13px;color:var(--muted);display:flex;gap:10px;font-variant-numeric:tabular-nums}
+.wallet .sub b{color:var(--cream);font-weight:600}
+#hud .mission{position:fixed;top:calc(var(--safe-t) + 14px);left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 460px));overflow:hidden}
+.mission .in{padding:8px 16px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center}
+.m-who{font-size:13px;color:var(--muted);grid-column:1/2}
+.m-dest{font-family:var(--f-display);font-size:21px;line-height:1.2;grid-column:1/2;min-width:0;overflow-wrap:anywhere}
+.m-ur{font-family:var(--f-urdu);direction:rtl;font-size:15px;line-height:1.9;color:var(--marigold);grid-column:1/2}
+.m-timer{grid-column:2/3;grid-row:1/4;font-family:var(--f-num);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--cream);text-align:right}
+.m-timer.low{color:var(--rose)}
+.m-timer small{display:block;font-family:var(--f-body);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+#hud .mapwrap{position:fixed;top:calc(var(--safe-t) + 14px);right:calc(var(--safe-r) + 16px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#minimap{width:184px;height:184px;border-radius:50%;border:2px solid rgba(251,241,220,.22);background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:184px}
+.hbtn{background:var(--panel);border:1px solid var(--panel-line);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--cream)}
+.hbtn:hover{border-color:var(--marigold)}
+#hud .speedo{position:fixed;right:calc(var(--safe-r) + 16px);bottom:calc(var(--safe-b) + 16px);width:138px;height:138px;border-radius:50%;padding:0}
+#speedo{width:138px;height:138px;display:block}
+#roadName{position:fixed;left:50%;bottom:calc(var(--safe-b) + 18px);transform:translateX(-50%);padding:5px 16px 6px;font-weight:600;font-size:15px;white-space:nowrap;max-width:calc(100% - 360px);overflow:hidden;text-overflow:ellipsis}
+#roadName .u{font-family:var(--f-urdu);font-weight:400;line-height:1.9}
+#hud .hint{position:fixed;left:calc(var(--safe-l) + 16px);bottom:calc(var(--safe-b) + 16px);padding:8px 12px;font-size:12.5px;color:var(--muted);max-width:min(380px,calc(50% - 120px))}
+.hint kbd{font-family:var(--f-num);font-size:11px;color:var(--cream);background:rgba(251,241,220,.1);border-radius:4px;padding:0 5px}
+#toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 168px);transform:translate(-50%,10px);max-width:min(520px,calc(100% - 32px));padding:10px 16px 11px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast .who{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--marigold);font-weight:700}
+#toast .line{font-family:var(--f-display);font-size:19px;line-height:1.3}
+#toast .en{font-size:13px;color:var(--muted)}
+#touch{position:fixed;left:0;right:0;bottom:0;padding:0 max(16px,var(--safe-r)) calc(var(--safe-b) + 16px) max(16px,var(--safe-l));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#touch .grp{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.tbtn{width:74px;height:74px;border-radius:18px;background:rgba(19,14,34,.6);border:1px solid rgba(251,241,220,.22);font-size:24px;font-weight:700;touch-action:none;display:grid;place-items:center}
+.tbtn.on{background:rgba(244,169,28,.45);border-color:var(--marigold)}
+.tbtn.gas{height:104px;background:rgba(34,160,107,.45)}
+.tbtn.brake{background:rgba(226,54,111,.4)}
+.tbtn.small{width:56px;height:56px;font-size:13px;letter-spacing:.06em}
+body.touch #hud .hint{display:none}
+body.touch #hud .speedo{display:none}
+body.touch .areapop{bottom:calc(var(--safe-b) + 260px)}
+body.touch #roadName{bottom:calc(var(--safe-b) + 172px);max-width:calc(100% - 32px);font-size:13.5px}
+#touch .col{display:flex;flex-direction:column;gap:10px;align-items:center}
+@media (max-width:380px){.tbtn{width:64px;height:64px}.tbtn.gas{height:92px}.tbtn.small{width:52px;height:44px}}
+body.touch #toast{bottom:calc(var(--safe-b) + 214px)}
+
+.overlay{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:calc(var(--safe-t) + 16px) max(16px,var(--safe-r)) calc(var(--safe-b) + 20px) max(16px,var(--safe-l));background:linear-gradient(90deg,rgba(19,14,34,.86) 0%,rgba(19,14,34,.5) 38%,rgba(19,14,34,0) 66%);overflow-y:auto}
+.card{width:min(520px,100%);overflow:hidden}
+.card .in{padding:18px 24px 20px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--marigold);font-weight:700}
+h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(36px,6vw,54px);line-height:1.02;text-wrap:balance}
+.ur-title{margin:-6px 0 0;font-family:var(--f-urdu);font-size:26px;line-height:2;color:var(--marigold);direction:rtl;text-align:left}
+.lede{margin:0;color:var(--cream);max-width:60ch;font-size:15.5px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.optrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.optrow .label{width:70px}
+.introcard{width:min(560px,100%)}
+.startrow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.startrow .cta{align-self:auto}
+.ghost{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;background:rgba(251,241,220,.07);border:1px solid var(--panel-line);border-radius:10px;padding:7px 14px;color:var(--cream);font:600 14px/1.25 var(--f-body);cursor:pointer;min-height:44px;text-align:left}
+.ghost small{font-weight:400;font-size:12.5px;color:var(--marigold);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghost:hover{border-color:var(--marigold)}
+.spawnhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.spawnhead h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.1}
+#introSpawn .spawns{max-height:min(calc(100vh - 190px),600px)}
+.dmgbar{position:fixed;right:calc(var(--safe-r) + 16px);bottom:calc(var(--safe-b) + 164px);width:138px;padding:6px 10px 8px;display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center}
+.dmgbar b{font-family:var(--f-num);font-size:13px;color:var(--cream)}
+.dmgbar i{grid-column:1/3;display:block;height:6px;border-radius:3px;background:var(--leaf);width:0;transition:width .3s}
+body.touch .dmgbar{bottom:calc(var(--safe-b) + 300px)}
+.lb{position:fixed;left:0;right:0;height:0;background:#000;z-index:40;transition:height .45s ease;pointer-events:none}
+.lb.top{top:0}.lb.bot{bottom:0}
+body.cine .lb{height:11vh}
+body.cine #hud,body.cine #touch,body.cine #actHint{opacity:0;pointer-events:none;transition:opacity .3s}
+.acthint{position:fixed;left:50%;bottom:calc(var(--safe-b) + 62px);transform:translateX(-50%);padding:6px 14px;font-weight:600;font-size:14px;z-index:20;white-space:nowrap}
+body.touch .acthint{bottom:calc(var(--safe-b) + 214px)}
+.spawnbox{display:flex;flex-direction:column;gap:6px}
+.spawns{display:flex;flex-direction:column;gap:8px;max-height:min(30vh,236px);overflow-y:auto;padding-right:4px;overscroll-behavior:contain}
+.spawns .grp{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--marigold);font-weight:700;margin:2px 0 -2px}
+.spawns .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
+.spawn{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;background:rgba(251,241,220,.06);border:1px solid var(--panel-line);border-radius:8px;padding:5px 10px 4px;color:var(--cream);font:600 13px/1.25 var(--f-body);cursor:pointer;min-height:44px}
+.spawn .u{font-family:var(--f-urdu);font-weight:400;font-size:12px;line-height:1.75;color:var(--muted);direction:rtl}
+.spawn:hover{border-color:var(--marigold)}
+.spawn[aria-pressed="true"]{background:rgba(244,169,28,.22);border-color:var(--marigold)}
+.spawn[aria-pressed="true"] .u{color:var(--marigold)}
+.spawn:disabled{opacity:.55;cursor:wait}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--panel-line);background:rgba(251,241,220,.06);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600;display:flex;gap:7px;align-items:baseline}
+.chip .u{font-family:var(--f-urdu);font-size:12px;line-height:1;color:var(--muted);font-weight:400}
+.chip[aria-pressed="true"]{background:var(--marigold);border-color:var(--marigold);color:#2a1a00}
+.chip[aria-pressed="true"] .u{color:#5a3a00}
+.cta{align-self:flex-start;background:var(--marigold);color:#241500;border:0;border-radius:10px;padding:12px 22px;font-family:var(--f-display);font-size:20px;letter-spacing:.01em;box-shadow:0 6px 0 #a86c05}
+.cta:active{transform:translateY(3px);box-shadow:0 3px 0 #a86c05}
+.cta[disabled]{opacity:.65;cursor:progress}
+.loadbar{height:6px;border-radius:3px;background:rgba(251,241,220,.12);overflow:hidden}
+.loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--leaf),var(--marigold));transition:width .2s}
+.keys{margin:0;font-size:13px;color:var(--muted)}
+.keys kbd{font-family:var(--f-num);font-size:11.5px;color:var(--cream);background:rgba(251,241,220,.1);border-radius:4px;padding:1px 5px}
+.stats{display:flex;gap:22px;font-variant-numeric:tabular-nums}
+.stats div{display:flex;flex-direction:column}
+.stats b{font-family:var(--f-display);font-weight:400;font-size:24px;color:var(--marigold)}
+.note{margin:0;font-size:12px;color:var(--muted)}
+.err{margin:0;color:#ffb3c8;font-size:14px}
+
+.areapop{position:fixed;right:calc(var(--safe-r) + 24px);bottom:calc(var(--safe-b) + 250px);text-align:right;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.45);max-width:min(460px,42vw)}
+.areapop.show{opacity:1;transform:none}
+.areapop .en{font-family:var(--f-display);font-size:clamp(26px,4vw,40px);line-height:1.1;color:#fff8e8}
+.areapop .sub{font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--marigold)}
+.areapop .u{font-family:var(--f-urdu);font-size:20px;line-height:2;direction:rtl;color:#fff8e8}
+#areaTag{font-size:12px;font-weight:600;color:var(--cream);background:var(--panel);border:1px solid var(--panel-line);border-radius:8px;padding:3px 9px;max-width:184px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapview{position:fixed;inset:0;background:#1a1429;z-index:30}
+#bigmap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.mapbar{position:absolute;top:calc(var(--safe-t) + 14px);left:max(16px,var(--safe-l));right:max(16px,var(--safe-r));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.mapbar>*{pointer-events:auto}
+.mapbar .ttl{font-family:var(--f-display);font-size:24px;margin-right:auto;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.mapbtn{background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--cream)}
+.mapbtn.primary{background:var(--marigold);color:#241500;border-color:var(--marigold)}
+.maplegend{position:absolute;left:max(16px,var(--safe-l));bottom:calc(var(--safe-b) + 16px);display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:8px 12px;max-width:calc(100% - 32px)}
+.maplegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mapwhere{position:absolute;right:max(16px,var(--safe-r));bottom:calc(var(--safe-b) + 16px);background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:8px 12px;font-size:13px;max-width:min(360px,calc(100% - 32px));text-align:right}
+.mapwhere b{display:block;font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--marigold)}
+@media (max-width:640px){.maplegend{display:none}.mapbar .ttl{font-size:20px;width:100%}}
+@media (max-width:900px){
+  #hud .mission{top:calc(var(--safe-t) + 150px);left:16px;right:16px;transform:none;width:auto}
+  #minimap{width:128px;height:128px}
+  .btnrow{max-width:128px}
+  #hud .wallet{min-width:0}
+  .money{font-size:24px}
+  #roadName{max-width:calc(100% - 200px)}
+}
+@media (max-width:640px){
+  .wide-only{display:none}
+  #minimap{width:112px;height:112px}
+  .btnrow{max-width:112px}
+  #areaTag{max-width:112px;font-size:11px}
+  #hud .mission{top:calc(var(--safe-t) + 172px)}
+  .overlay{background:linear-gradient(0deg,rgba(19,14,34,.92) 0%,rgba(19,14,34,.6) 55%,rgba(19,14,34,.1) 100%)}
+  .card .in{padding:14px 16px 18px;gap:10px}
+  .lede{font-size:14.5px}
+  .m-dest{font-size:18px}
+  .m-timer{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+
+<div id="stage"><canvas id="gl" tabindex="0" aria-label="Lahore, 3D driving view"></canvas></div>
+
+<div id="hud" hidden>
+  <div class="wallet panel">
+    <div class="bunting"></div>
+    <div class="in">
+      <div class="label">Kamai · earnings</div>
+      <div class="money" id="money">Rs 0</div>
+      <div class="sub"><span><b id="rides">0</b> sawari</span><span>Rating <b id="rating">5.0</b></span></div>
+    </div>
+  </div>
+  <div class="mission panel" id="mission">
+    <div class="bunting"></div>
+    <div class="in">
+      <div class="m-who" id="mWho">Looking for a sawari</div>
+      <div class="m-dest" id="mDest">Follow the marigold beam</div>
+      <div class="m-ur" id="mUr">سواری تلاش کریں</div>
+      <div class="m-timer" id="mTimer"></div>
+    </div>
+  </div>
+  <div class="mapwrap">
+    <canvas id="minimap" width="368" height="368" aria-label="Map around your rickshaw"></canvas>
+    <div id="areaTag" hidden></div>
+    <div class="btnrow">
+      <button class="hbtn wide-only" id="bTime" title="Change time of day (T)">Time</button>
+      <button class="hbtn" id="bMap" title="Open the map (M)">Map</button>
+      <button class="hbtn" id="bCam" title="Switch camera (C)">Cam</button>
+      <button class="hbtn wide-only" id="bSound" title="Sound on or off (N)">Sound</button>
+      <button class="hbtn" id="bPause" title="Pause (Esc)">Pause</button>
+    </div>
+  </div>
+  <div id="roadName" class="panel" hidden></div>
+  <div id="areaPop" class="areapop" aria-live="polite"><div class="sub" id="apSub"></div><div class="en" id="apEn"></div><div class="u" id="apUr" lang="ur"></div></div>
+  <div class="speedo panel"><canvas id="speedo" width="276" height="276"></canvas>
+    <div id="dmgBar" class="dmgbar panel" hidden><span class="label">Damage</span><b>0%</b><i></i></div></div>
+  <div class="hint panel"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows drive · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn · <kbd>C</kbd> camera · <kbd>M</kbd> map · <kbd>T</kbd> time · <kbd>R</kbd> back to road · <kbd>Esc</kbd> pause</div>
+  <div id="toast" class="panel" role="status" aria-live="polite"><div class="who" id="tWho"></div><div class="line" id="tLine"></div><div class="en" id="tEn"></div></div>
+  <div id="touch" hidden>
+    <div class="grp">
+      <button class="tbtn" id="tLeft" aria-label="Steer left">◀</button>
+      <button class="tbtn" id="tRight" aria-label="Steer right">▶</button>
+    </div>
+    <div class="grp">
+      <div class="col"><button class="tbtn small" id="tEnter" aria-label="Get in or out">ENTER</button><button class="tbtn small" id="tHorn" aria-label="Horn">HORN</button>
+      <button class="tbtn brake" id="tBrake" aria-label="Brake and reverse">◼</button></div>
+      <button class="tbtn gas" id="tGas" aria-label="Accelerate">▲</button>
+    </div>
+  </div>
+</div>
+
+<div class="lb top" aria-hidden="true"></div><div class="lb bot" aria-hidden="true"></div>
+<div id="actHint" class="acthint panel" hidden></div>
+<div id="intro" class="overlay">
+  <div class="card panel introcard">
+    <div class="bunting"></div>
+    <div class="in" id="introMain">
+      <p class="eyebrow">Maghrib over the real Lahore</p>
+      <h1>Lahore Rickshaw Raja</h1>
+      <p class="ur-title" lang="ur">لاہور رکشہ راجہ</p>
+      <p class="lede">Real Lahore from the Walled City to DHA: every street, 580,000 building outlines with satellite-measured heights, 18,000 real shop and plaza names and the real neighbourhoods. Choose where to start. Press M for the map. Traffic keeps left.</p>
+      <div class="opts">
+        <div class="optrow"><span class="label">Time</span><div class="chips" data-group="time"></div></div>
+        <div class="optrow"><span class="label">Graphics</span><div class="chips" data-group="quality"></div></div>
+        <div class="optrow"><span class="label">Rain</span><div class="chips" data-group="rain"></div></div>
+      </div>
+      <div class="loadbar" id="loadbar"><i id="loadFill"></i></div>
+      <div class="startrow"><button class="cta" id="startBtn" disabled>Loading Lahore…</button><button class="ghost" id="chooseBtn" type="button">Choose where to start<small id="chooseCur">Badshahi Mosque &amp; Food Street</small></button></div>
+      <p class="err" id="loadErr" hidden></p>
+      <p class="keys" id="introKeys"><kbd>W A S D</kbd> or arrows to drive · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn · <kbd>F</kbd> get out / in · <kbd>C</kbd> camera · <kbd>T</kbd> time of day</p>
+      <p class="note">Map data © OpenStreetMap contributors and Overture Maps. Building outlines include Google Open Buildings (CC BY 4.0) and Microsoft Global ML Building Footprints. Heights from Google Open Buildings 2.5D (2023). Shop names from Overture Maps places. Photo textures from Poly Haven (CC0). Facade layouts and road wear are generated. 3D models from Sketchfab under CC BY 4.0: <span id="modelCredits"></span>.</p>
+    </div>
+    <div class="in" id="introSpawn" hidden>
+      <div class="spawnhead"><h2>Where do you want to start?</h2><button class="ghost" id="spawnBack" type="button">Back</button></div>
+      <div class="spawns" id="spawns" role="group" aria-label="Choose where to start"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mapView" class="mapview" hidden>
+  <canvas id="bigmap" aria-label="Map of Lahore"></canvas>
+  <div class="mapbar"><div class="ttl">Lahore</div><button class="mapbtn" id="mZoomIn" aria-label="Zoom in">+</button><button class="mapbtn" id="mZoomOut" aria-label="Zoom out">−</button><button class="mapbtn" id="mCentre">Centre on me</button><button class="mapbtn primary" id="mClose">Close map</button></div>
+  <div class="maplegend"><span><i style="background:#fbf1dc"></i>You</span><span><i style="background:#f4a91c"></i>Pickup</span><span><i style="background:#ff4f8b"></i>Drop-off</span><span><i style="background:#7fd1ff"></i>Landmark</span><span>Drag to move · scroll or pinch to zoom</span></div>
+  <div class="mapwhere" id="mapWhere"></div>
+</div>
+
+<div id="pause" class="overlay" hidden>
+  <div class="card panel">
+    <div class="bunting"></div>
+    <div class="in">
+      <p class="eyebrow">Chai break</p>
+      <h1>Paused</h1>
+      <div class="stats">
+        <div><span class="label">This shift</span><b id="pMoney">Rs 0</b></div>
+        <div><span class="label">Best shift</span><b id="pBest">Rs 0</b></div>
+      </div>
+      <div class="opts">
+        <div class="optrow"><span class="label">Time</span><div class="chips" data-group="time"></div></div>
+        <div class="optrow"><span class="label">Graphics</span><div class="chips" data-group="quality"></div></div>
+        <div class="optrow"><span class="label">Rain</span><div class="chips" data-group="rain"></div></div>
+        <div class="optrow"><span class="label">Sound</span><div class="chips" data-group="sound"></div></div>
+        <div class="optrow"><span class="label">Blood</span><div class="chips" data-group="blood"></div></div>
+      </div>
+      <div class="startrow"><button class="cta" id="resumeBtn">Back on the road</button><button class="ghost" id="repairBtn" type="button" hidden>Repair</button></div>
+      <p class="note">Your best shift is saved in this browser only.</p>
+    </div>
+  </div>
+</div>
+
