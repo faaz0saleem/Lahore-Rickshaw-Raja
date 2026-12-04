@@ -1126,7 +1126,7 @@ if (wLayer == 6. || wLayer == 13.) { // shop fronts and gates: each bay picks it
   float nrow = wLayer == 6. ? floor(hr * 4.) : (row < 1.5 ? floor(hr * 2.) : row);
   vec2 suv = vec2((floor(hb * 4.) + fract(st.x)) * .25, (nrow + clamp(st.y - row, .004, .996)) * .25);
   wTex = textureGrad(tCol, vec3(suv, wLayer), wGx, wGy);
-  wHue = (h21(vec2(bay + .37, bSeed * 7.7 + 1.3)) - .5) * (wLayer == 6. ? 3.4 : 1.6);
+  wHue = (h21(vec2(bay + .37, bSeed * 7.7 + 1.3)) - .5) * (wLayer == 6. ? 1.3 : 1.6); // shops get a nudge, not a rainbow: wide turns made purple shops and confetti from the air
   wCol = hueRot(wTex.rgb, wHue) * vTint.rgb * mix(.84, 1.08, h21(vec2(bay + .5, bSeed * 3.3))); wRough = max(wTex.a, .05); wNuv = suv; wEmUv = suv;
 }
 vec4 vD = floor(vDesign + .5); // the design bytes, rounded: interpolation wobble must never reach the hashes below

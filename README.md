@@ -4,7 +4,7 @@ A browser driving game set in a 3D Lahore built from real map data. You drive a 
 
 It is one HTML page made with [three.js](https://threejs.org) r160. The page loads three.js from the jsDelivr CDN and streams the city from the JSON tiles in this repo. There is no install and no server code.
 
-This repo is v12, the version published on claude.ai on 4 December 2026. `python3 build.py` rebuilds `index.html` from `src/`, byte for byte identical to the published page (sha256 `f0ba9532…c05d0c0`). Every other served file matches the published artifact too. v11 is commit `c390818` in the history.
+This repo is v12, the version published on claude.ai on 4 December 2026. `python3 build.py` rebuilds `index.html` from `src/`, byte for byte identical to the published page (sha256 `94036757…33d5a9e`). Every other served file matches the published artifact too. v11 is commit `c390818` in the history.
 
 ## What's new in v12
 
