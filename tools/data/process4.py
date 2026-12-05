@@ -277,6 +277,41 @@ for i, g in enumerate(bG):
         if p.geom_type != 'Polygon' or p.area < 10: continue
         polys.append((i, p))
 log('raw polygons', len(polys))
+# Google footprints added by addob.py are mostly the street-front row of houses: the other sources leave it out
+# because it crosses the road centre-line's class width. Trim each one back to the road edge (a little inside it:
+# real lanes are narrower than their class width) instead of dropping it, so streets get their continuous fronts.
+bids = bT.column('id').to_pylist()
+gob_at = [a for a, (i, _) in enumerate(polys) if (bids[i] or '').startswith('gob-')]
+gob_flush = set()
+if gob_at:
+    gp = [polys[a][1] for a in gob_at]
+    # every road whose drawn width reaches the footprint, not only the ones whose centre line crosses it:
+    # a house a few centimetres short of the centre line still stands in the lane
+    qa, qr = rtree.query(gp, predicate='dwithin', distance=float(road_w.max()) / 2)
+    cuts = collections.defaultdict(list)
+    for a, r in zip(qa, qr):
+        if road_c[r] in drive_codes and gp[a].distance(road_lines[r]) < max(1.0, road_w[r] / 2 - 0.8): cuts[a].append(r)
+    n_trim = n_drop = 0
+    for a, rs in cuts.items():
+        p = gp[a]; a0 = p.area
+        q = p.difference(shapely.union_all([road_lines[r].buffer(max(1.0, road_w[r] / 2 - 0.8)) for r in rs]))
+        if q.geom_type != 'Polygon':
+            parts = [g for g in getattr(q, 'geoms', []) if g.geom_type == 'Polygon']
+            q = max(parts, key=lambda g: g.area) if parts else Polygon()
+        if not q.is_empty and q.area >= 10 and q.area >= 0.55 * a0:
+            q = Polygon(q.exterior).simplify(0.2, preserve_topology=True)
+            if not q.is_valid: q = q.buffer(0)
+        if q.is_empty or q.geom_type != 'Polygon' or q.area < 10 or q.area < 0.55 * a0:
+            polys[gob_at[a]] = None; n_drop += 1; continue
+        polys[gob_at[a]] = (polys[gob_at[a]][0], q); n_trim += 1
+    # the ones that now stand at the street edge never get the DHA-villa treatment: its porch would stand in the road
+    left = [polys[a] for a in gob_at if polys[a] is not None]
+    lg = [p for _, p in left]
+    qa, qr = rtree.query(shapely.buffer(lg, 3.4), predicate='intersects')
+    for a, r in zip(qa, qr):
+        if road_c[r] in drive_codes and lg[a].distance(road_lines[r]) < road_w[r] / 2 + 3.4: gob_flush.add(left[a][0])
+    polys = [t for t in polys if t is not None]
+    log('added google footprints', len(gob_at), 'trimmed to the road edge', n_trim, 'dropped (mostly on the road)', n_drop, 'at the street edge', len(gob_flush))
 P = [p for _, p in polys]
 cent = shapely.centroid(P)
 keep = shapely.contains_xy(AREA, shapely.get_x(cent), shapely.get_y(cent)) & ~shapely.contains_xy(EXCL, shapely.get_x(cent), shapely.get_y(cent))
@@ -426,6 +461,7 @@ for k_rec, ((i, co, p, nm, a), (base, n, L)) in enumerate(zip(recs, tmeta)):
     c = p.centroid; area = p.area
     fl = max(1, min(floors_for(a, i, c, area), 40))
     st = style_for(a, i, c, nm, area, fl)
+    if st == 12 and i in gob_flush: st = 2 if rnd(i, 5) < 0.6 else 3
     if st == 5 and fl < 4: fl = 4 + int(rnd(i, 8) * 4)
     if st in (6, 7): fl = min(fl, 3)
     if st in (10, 11): fl = 2 + int(rnd(i, 9) * 2) if st == 10 else 2

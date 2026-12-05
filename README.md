@@ -71,7 +71,7 @@ python3 build.py
 
 `lahore-core.json` and `tiles/` are committed, so you only need this to rebuild the map from scratch. It needs Python 3.11+ with `overturemaps pyarrow shapely pyproj numpy rasterio affine`.
 
-Two raw inputs are larger than 50 MB and are not in the repo, so regenerate them first:
+Three raw inputs are larger than 50 MB and are not in the repo, so regenerate them first:
 
 1. **Overture Maps extract** (`building.parquet` alone is 75 MB). Release `2026-11-18.0`, bounding box `74.285,31.42,74.53,31.605`:
    ```bash
@@ -84,15 +84,22 @@ Two raw inputs are larger than 50 MB and are not in the repo, so regenerate them
    ```bash
    python3 tools/data/heights2.py raw/lahore_heights_ext4.npz tools/data/ext4_tiles.json
    ```
+3. **Google Open Buildings v3 polygons** for the window (`lahore_ob.csv.gz`, 130 MB). Streamed from Google's public bucket, keeping only the rows inside the box:
+   ```bash
+   python3 tools/data/fetch_ob.py raw/lahore_ob.csv.gz
+   ```
 
 Then run the pipeline in this order:
 
 ```bash
 python3 tools/data/gapfill.py raw/overture raw/overture-gapfilled raw/lahore_heights_ext4.npz   # adds buildings the footprints miss (writes building.parquet, 99 MB)
 for f in connector division division_area infrastructure land land_use place segment water; do cp raw/overture/$f.parquet raw/overture-gapfilled/; done
-python3 tools/data/process4.py raw/overture-gapfilled . raw/lahore_heights_ext4.npz              # writes lahore-core.json and tiles/
+python3 tools/data/addob.py raw/overture-gapfilled raw/overture-full raw/lahore_ob.csv.gz raw/lahore_heights_ext4.npz   # adds the Google footprints Overture leaves out
+python3 tools/data/process4.py raw/overture-full . raw/lahore_heights_ext4.npz                    # writes lahore-core.json and tiles/
 python3 tools/data/eats.py raw/overture lahore-core.json                                         # adds restaurants and cafes
 ```
+
+`addob.py` adds the Google footprints that Overture leaves out, which are mostly the street-front houses. A footprint is kept when Google is confident on its own (0.80 or more, its 80%-precision threshold for this region) or when the 2.5D height raster also sees a building inside it. It is clipped off any building already there. `process4.py` then trims these footprints back to the road edge instead of dropping them.
 
 `raw/` is in `.gitignore`.
 
